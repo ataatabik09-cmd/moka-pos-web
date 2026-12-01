@@ -1,441 +1,259 @@
-import { useState, useEffect } from 'react';
-import {
-  Plus,
-  Search,
-  Pencil,
-  Trash2,
-  Package,
-  X,
-  Loader2,
-  AlertCircle,
-  Upload,
-} from 'lucide-react';
-import api from '../services/api';
+import { useEffect, useState } from 'react';
+import axios from 'axios';
+import { Plus, Pencil, Trash2, X } from 'lucide-react';
 
-const STORAGE_URL = import.meta.env.VITE_STORAGE_URL || 'http://127.0.0.1:8000/storage';
-
-const formatRupiah = (amount) =>
-  new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    minimumFractionDigits: 0,
-  }).format(amount || 0);
+const API_URL = 'http://127.0.0.1:8000/api';
 
 export default function ProductsPage() {
-  const [products, setProducts] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('');
-  const [error, setError] = useState('');
-
-  // State Modal Tambah / Edit
+  const [courses, setCourses] = useState([]);
+  const [semesters, setSemesters] = useState([]);
   const [modalOpen, setModalOpen] = useState(false);
-  const [editingProduct, setEditingProduct] = useState(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [formError, setFormError] = useState('');
+  const [editingId, setEditingId] = useState(null);
+  const [form, setForm] = useState({
+    semester_id: '',
+    code: '',
+    name: '',
+    sks: 3,
+    quota: 40,
+    lecturer: '',
+    schedule: '',
+  });
 
-  const [name, setName] = useState('');
-  const [categoryId, setCategoryId] = useState('');
-  const [price, setPrice] = useState('');
-  const [stock, setStock] = useState('');
-  const [imageFile, setImageFile] = useState(null);
-  const [imagePreview, setImagePreview] = useState('');
+  const token = localStorage.getItem('token');
+  const headers = { Authorization: `Bearer ${token}` };
 
-  const fetchData = async () => {
-    try {
-      const [prodRes, catRes] = await Promise.all([
-        api.get('/products'),
-        api.get('/categories'),
-      ]);
-      setProducts(prodRes.data.data || []);
-      setCategories(catRes.data.data || []);
-    } catch {
-      setError('Gagal memuat data produk dan kategori.');
-    } finally {
-      setLoading(false);
+  const loadData = async () => {
+    const [cRes, sRes] = await Promise.all([
+      axios.get(`${API_URL}/courses`, { headers }),
+      axios.get(`${API_URL}/semesters`, { headers }),
+    ]);
+    setCourses(cRes.data);
+    setSemesters(sRes.data);
+    if (sRes.data.length > 0 && !form.semester_id) {
+      setForm((prev) => ({ ...prev, semester_id: sRes.data[0].id }));
     }
   };
 
   useEffect(() => {
-    fetchData();
+    loadData();
   }, []);
 
-  const filteredProducts = products.filter((product) => {
-    const matchesCategory =
-      selectedCategory === '' || product.category_id === Number(selectedCategory);
-    const matchesSearch = product.name
-      .toLowerCase()
-      .includes(searchQuery.toLowerCase());
-    return matchesCategory && matchesSearch;
-  });
-
-  const openCreateModal = () => {
-    setEditingProduct(null);
-    setName('');
-    setCategoryId(categories[0]?.id ? String(categories[0].id) : '');
-    setPrice('');
-    setStock('');
-    setImageFile(null);
-    setImagePreview('');
-    setFormError('');
+  const openCreate = () => {
+    setEditingId(null);
+    setForm({
+      semester_id: semesters[0]?.id || '',
+      code: '',
+      name: '',
+      sks: 3,
+      quota: 40,
+      lecturer: '',
+      schedule: '',
+    });
     setModalOpen(true);
   };
 
-  const openEditModal = (product) => {
-    setEditingProduct(product);
-    setName(product.name);
-    setCategoryId(String(product.category_id));
-    setPrice(String(product.price));
-    setStock(String(product.stock));
-    setImageFile(null);
-    setImagePreview(product.image ? `${STORAGE_URL}/${product.image}` : '');
-    setFormError('');
+  const openEdit = (c) => {
+    setEditingId(c.id);
+    setForm({
+      semester_id: c.semester_id,
+      code: c.code,
+      name: c.name,
+      sks: c.sks,
+      quota: c.quota,
+      lecturer: c.lecturer,
+      schedule: c.schedule,
+    });
     setModalOpen(true);
   };
 
-  const handleImageChange = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setImageFile(file);
-    setImagePreview(URL.createObjectURL(file));
-  };
-
-  const handleSubmit = async (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
-    setFormError('');
-    setSubmitting(true);
-
     try {
-      const formData = new FormData();
-      formData.append('name', name);
-      formData.append('category_id', categoryId);
-      formData.append('price', price);
-      formData.append('stock', stock);
-
-      if (imageFile) {
-        formData.append('image', imageFile);
-      }
-
-      if (editingProduct) {
-        // Method spoofing agar Laravel bisa membaca file multipart pada request PUT
-        formData.append('_method', 'PUT');
-        await api.post(`/products/${editingProduct.id}`, formData, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        });
+      if (editingId) {
+        await axios.put(`${API_URL}/courses/${editingId}`, form, { headers });
       } else {
-        await api.post('/products', formData, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        });
+        await axios.post(`${API_URL}/courses`, form, { headers });
       }
-
       setModalOpen(false);
-      fetchData();
+      loadData();
     } catch (err) {
-      const validationErrors = err.response?.data?.errors;
-      if (validationErrors) {
-        const firstMsg = Object.values(validationErrors)[0]?.[0];
-        setFormError(firstMsg || 'Periksa kembali data yang dimasukkan.');
-      } else {
-        setFormError(err.response?.data?.message || 'Gagal menyimpan data produk.');
-      }
-    } finally {
-      setSubmitting(false);
+      alert(err.response?.data?.message || 'Gagal menyimpan mata kuliah.');
     }
   };
 
-  const handleDelete = async (product) => {
-    if (!window.confirm(`Hapus produk "${product.name}"?`)) return;
-
-    try {
-      await api.delete(`/products/${product.id}`);
-      fetchData();
-    } catch (err) {
-      setError(err.response?.data?.message || 'Gagal menghapus produk.');
-    }
+  const handleDelete = async (id) => {
+    if (!confirm('Hapus mata kuliah ini?')) return;
+    await axios.delete(`${API_URL}/courses/${id}`, { headers });
+    loadData();
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header Halaman */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div className="space-y-4">
+      <div className="flex items-center justify-between bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
         <div>
-          <h1 className="text-xl font-bold text-slate-800">Manajemen Produk</h1>
-          <p className="text-sm text-slate-500">
-            Kelola daftar menu, harga jual, dan ketersediaan stok barang
-          </p>
+          <h1 className="text-lg font-bold text-slate-900">Manajemen Master Mata Kuliah</h1>
+          <p className="text-xs text-slate-500">Pengaturan kode MK, bobot SKS, kuota kelas, dosen pengampu, dan jadwal kuliah.</p>
         </div>
         <button
-          onClick={openCreateModal}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors cursor-pointer"
+          onClick={openCreate}
+          className="flex items-center gap-1.5 bg-red-800 hover:bg-red-900 text-white px-4 py-2 rounded-lg text-sm font-semibold"
         >
           <Plus className="w-4 h-4" />
-          <span>Tambah Produk</span>
+          Tambah Mata Kuliah
         </button>
       </div>
 
-      {/* Alert Error Global */}
-      {error && (
-        <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 flex items-center gap-2.5 text-sm text-red-600">
-          <AlertCircle className="w-5 h-5 shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
-
-      {/* Filter & Pencarian */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200 flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search className="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cari nama produk..."
-            className="w-full pl-11 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white"
-          />
-        </div>
-        <select
-          value={selectedCategory}
-          onChange={(e) => setSelectedCategory(e.target.value)}
-          className="px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
-        >
-          <option value="">Semua Kategori</option>
-          {categories.map((cat) => (
-            <option key={cat.id} value={cat.id}>
-              {cat.name}
-            </option>
-          ))}
-        </select>
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table className="w-full text-sm text-left">
+          <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-600">
+            <tr>
+              <th className="px-4 py-3">Kode</th>
+              <th className="px-4 py-3">Nama Mata Kuliah</th>
+              <th className="px-4 py-3">Semester</th>
+              <th className="px-4 py-3">Dosen & Jadwal</th>
+              <th className="px-4 py-3 text-center">SKS</th>
+              <th className="px-4 py-3 text-center">Kuota</th>
+              <th className="px-4 py-3 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-200">
+            {courses.map((c) => (
+              <tr key={c.id} className="hover:bg-slate-50">
+                <td className="px-4 py-3 font-bold text-red-800">{c.code}</td>
+                <td className="px-4 py-3 font-semibold text-slate-900">{c.name}</td>
+                <td className="px-4 py-3 text-slate-600">{c.semester?.name}</td>
+                <td className="px-4 py-3 text-xs text-slate-600">
+                  <p className="font-medium text-slate-800">{c.lecturer}</p>
+                  <p>{c.schedule}</p>
+                </td>
+                <td className="px-4 py-3 text-center font-semibold">{c.sks}</td>
+                <td className="px-4 py-3 text-center">{c.quota}</td>
+                <td className="px-4 py-3 text-right space-x-2">
+                  <button
+                    onClick={() => openEdit(c)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-amber-100 text-amber-800 text-xs font-semibold hover:bg-amber-200"
+                  >
+                    <Pencil className="w-3.5 h-3.5" /> Edit
+                  </button>
+                  <button
+                    onClick={() => handleDelete(c.id)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-red-100 text-red-700 text-xs font-semibold hover:bg-red-200"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" /> Hapus
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
 
-      {/* Tabel Produk */}
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-        {loading ? (
-          <div className="h-64 flex items-center justify-center text-slate-400 gap-2">
-            <Loader2 className="w-5 h-5 animate-spin" />
-            <span className="text-sm">Memuat daftar produk...</span>
-          </div>
-        ) : filteredProducts.length === 0 ? (
-          <div className="h-64 flex flex-col items-center justify-center text-slate-400">
-            <Package className="w-10 h-10 mb-2 opacity-50" />
-            <p className="text-sm">Belum ada data produk</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                  <th className="py-3.5 px-4">Produk</th>
-                  <th className="py-3.5 px-4">Kategori</th>
-                  <th className="py-3.5 px-4">Harga</th>
-                  <th className="py-3.5 px-4">Stok</th>
-                  <th className="py-3.5 px-4 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-sm">
-                {filteredProducts.map((product) => (
-                  <tr key={product.id} className="hover:bg-slate-50/80">
-                    <td className="py-3 px-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-11 h-11 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
-                          {product.image ? (
-                            <img
-                              src={`${STORAGE_URL}/${product.image}`}
-                              alt={product.name}
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <Package className="w-5 h-5 text-slate-400" />
-                          )}
-                        </div>
-                        <span className="font-medium text-slate-800">
-                          {product.name}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="py-3 px-4">
-                      <span className="px-2.5 py-1 rounded-md text-xs font-medium bg-blue-50 text-blue-600">
-                        {product.category?.name || '-'}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 font-semibold text-slate-800">
-                      {formatRupiah(product.price)}
-                    </td>
-                    <td className="py-3 px-4">
-                      <span
-                        className={`px-2.5 py-1 rounded-md text-xs font-semibold ${
-                          product.stock <= 5
-                            ? 'bg-red-50 text-red-600'
-                            : 'bg-emerald-50 text-emerald-600'
-                        }`}
-                      >
-                        {product.stock} pcs
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 text-right">
-                      <div className="inline-flex items-center gap-1.5">
-                        <button
-                          onClick={() => openEditModal(product)}
-                          title="Edit Produk"
-                          className="p-2 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
-                        >
-                          <Pencil className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => handleDelete(product)}
-                          title="Hapus Produk"
-                          className="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {/* MODAL TAMBAH / EDIT PRODUK */}
       {modalOpen && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-200">
-              <h2 className="text-lg font-bold text-slate-800">
-                {editingProduct ? 'Edit Produk' : 'Tambah Produk Baru'}
-              </h2>
-              <button
-                onClick={() => setModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+          <form onSubmit={handleSave} className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4">
+            <div className="flex items-center justify-between border-b pb-3">
+              <h3 className="font-bold text-slate-900">
+                {editingId ? 'Edit Mata Kuliah' : 'Tambah Mata Kuliah Baru'}
+              </h3>
+              <button type="button" onClick={() => setModalOpen(false)}>
+                <X className="w-5 h-5 text-slate-400" />
               </button>
             </div>
-
-            {formError && (
-              <div className="mt-4 p-3 rounded-lg bg-red-50 border border-red-200 flex items-start gap-2 text-xs text-red-600">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{formError}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+            <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
-                  Nama Produk
-                </label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Kode MK</label>
                 <input
-                  type="text"
                   required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Contoh: Es Kopi Susu"
-                  className="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  value={form.code}
+                  onChange={(e) => setForm({ ...form, code: e.target.value })}
+                  placeholder="TI402"
+                  className="w-full border rounded-lg px-3 py-2 text-sm"
                 />
               </div>
-
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
-                  Kategori
-                </label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Semester</label>
                 <select
-                  required
-                  value={categoryId}
-                  onChange={(e) => setCategoryId(e.target.value)}
-                  className="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  value={form.semester_id}
+                  onChange={(e) => setForm({ ...form, semester_id: e.target.value })}
+                  className="w-full border rounded-lg px-3 py-2 text-sm"
                 >
-                  <option value="" disabled>
-                    Pilih Kategori
-                  </option>
-                  {categories.map((cat) => (
-                    <option key={cat.id} value={cat.id}>
-                      {cat.name}
-                    </option>
+                  {semesters.map((s) => (
+                    <option key={s.id} value={s.id}>{s.name}</option>
                   ))}
                 </select>
               </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Harga Jual (Rp)
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    required
-                    value={price}
-                    onChange={(e) => setPrice(e.target.value)}
-                    placeholder="20000"
-                    className="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Stok Awal
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    required
-                    value={stock}
-                    onChange={(e) => setStock(e.target.value)}
-                    placeholder="50"
-                    className="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-              </div>
-
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Nama Mata Kuliah</label>
+              <input
+                required
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                placeholder="Rekayasa Perangkat Lunak"
+                className="w-full border rounded-lg px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
-                  Foto Produk (Opsional)
-                </label>
-                <div className="flex items-center gap-3">
-                  <div className="w-16 h-16 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
-                    {imagePreview ? (
-                      <img
-                        src={imagePreview}
-                        alt="Preview"
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <Package className="w-6 h-6 text-slate-400" />
-                    )}
-                  </div>
-                  <label className="flex-1 flex items-center justify-center gap-2 px-3.5 py-2.5 border border-dashed border-slate-300 hover:border-blue-500 rounded-lg text-xs font-medium text-slate-600 cursor-pointer transition-colors">
-                    <Upload className="w-4 h-4" />
-                    <span>{imageFile ? imageFile.name : 'Pilih Gambar (JPG/PNG)'}</span>
-                    <input
-                      type="file"
-                      accept="image/png, image/jpeg, image/jpg, image/webp"
-                      onChange={handleImageChange}
-                      className="hidden"
-                    />
-                  </label>
-                </div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Jumlah SKS</label>
+                <input
+                  type="number"
+                  min="1"
+                  max="6"
+                  required
+                  value={form.sks}
+                  onChange={(e) => setForm({ ...form, sks: e.target.value })}
+                  className="w-full border rounded-lg px-3 py-2 text-sm"
+                />
               </div>
-
-              <div className="flex justify-end gap-2.5 pt-4 border-t border-slate-200">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 rounded-lg flex items-center gap-2 cursor-pointer"
-                >
-                  {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                  <span>{editingProduct ? 'Simpan Perubahan' : 'Simpan Produk'}</span>
-                </button>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Kuota Kelas</label>
+                <input
+                  type="number"
+                  min="0"
+                  required
+                  value={form.quota}
+                  onChange={(e) => setForm({ ...form, quota: e.target.value })}
+                  className="w-full border rounded-lg px-3 py-2 text-sm"
+                />
               </div>
-            </form>
-          </div>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Dosen Pengampu</label>
+              <input
+                required
+                value={form.lecturer}
+                onChange={(e) => setForm({ ...form, lecturer: e.target.value })}
+                placeholder="Nama Dosen & Gelar"
+                className="w-full border rounded-lg px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Jadwal & Ruang</label>
+              <input
+                required
+                value={form.schedule}
+                onChange={(e) => setForm({ ...form, schedule: e.target.value })}
+                placeholder="Senin, 09:00 - 12:00 (FTI 465)"
+                className="w-full border rounded-lg px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="px-4 py-2 rounded-lg border text-sm font-medium"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-lg bg-red-800 text-white text-sm font-semibold"
+              >
+                Simpan Mata Kuliah
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

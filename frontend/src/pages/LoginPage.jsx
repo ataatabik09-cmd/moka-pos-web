@@ -1,148 +1,120 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Store, Mail, Lock, AlertCircle, Loader2 } from 'lucide-react';
-import api from '../services/api';
+import axios from 'axios';
+import { GraduationCap, Lock, Mail, UserCheck, ShieldCheck } from 'lucide-react';
+
+const API_URL = 'http://127.0.0.1:8000/api';
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState('672024062@student.uksw.edu');
+  const [password, setPassword] = useState('password123');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  const handleSubmit = async (e) => {
+  const fillDemo = (role) => {
+    if (role === 'admin') {
+      setEmail('admin@siasat.uksw.edu');
+      setPassword('password123');
+    } else {
+      setEmail('672024062@student.uksw.edu');
+      setPassword('password123');
+    }
+  };
+
+  const handleLogin = async (e) => {
     e.preventDefault();
     setError('');
     setLoading(true);
-
     try {
-      const response = await api.post('/login', { email, password });
-      const { access_token, user } = response.data;
-
-      localStorage.setItem('token', access_token);
-      localStorage.setItem('user', JSON.stringify(user));
-
-      if (user.role === 'admin') {
-        navigate('/dashboard');
-      } else {
-        navigate('/pos');
-      }
+      const res = await axios.post(`${API_URL}/auth/login`, { email, password });
+      localStorage.setItem('token', res.data.access_token);
+      localStorage.setItem('user', JSON.stringify(res.data.user));
+      navigate('/pos');
     } catch (err) {
-      setError(
-        err.response?.data?.message || 'Gagal terhubung ke server. Pastikan backend menyala.'
-      );
+      setError(err.response?.data?.message || 'Gagal terhubung ke server SIASAT.');
     } finally {
       setLoading(false);
     }
   };
 
-  const fillDemoAccount = (role) => {
-    if (role === 'admin') {
-      setEmail('admin@mokapos.test');
-      setPassword('password123');
-    } else {
-      setEmail('kasir@mokapos.test');
-      setPassword('password123');
-    }
-    setError('');
-  };
-
   return (
     <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
-      <div className="max-w-md w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
-        {/* Header Logo */}
-        <div className="text-center mb-8">
-          <div className="w-12 h-12 rounded-xl bg-blue-600 text-white flex items-center justify-center mx-auto mb-3 shadow-sm">
-            <Store className="w-6 h-6" />
+      <div className="max-w-md w-full bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
+        <div className="bg-red-800 p-6 text-white text-center">
+          <div className="w-14 h-14 bg-white/15 rounded-2xl flex items-center justify-center mx-auto mb-3">
+            <GraduationCap className="w-8 h-8 text-amber-300" />
           </div>
-          <h1 className="text-2xl font-bold text-slate-800">Moka POS</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Silakan masuk menggunakan akun Admin atau Kasir
+          <h1 className="text-2xl font-bold tracking-tight">SIASAT UKSW</h1>
+          <p className="text-red-100 text-sm mt-1">
+            Sistem Informasi Akademik Satya Wacana — FTI
           </p>
         </div>
-
-        {/* Pesan Error */}
-        {error && (
-          <div className="mb-5 p-3.5 rounded-lg bg-red-50 border border-red-200 flex items-start gap-2.5 text-sm text-red-600">
-            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        {/* Form Login */}
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleLogin} className="p-6 space-y-4">
+          {error && (
+            <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
+              {error}
+            </div>
+          )}
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1.5">
-              Email
+            <label className="block text-sm font-medium text-slate-700 mb-1">
+              Email / NIM Mahasiswa atau Dosen
             </label>
             <div className="relative">
-              <Mail className="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@mokapos.test"
-                className="w-full pl-11 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all"
+                className="w-full pl-10 pr-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-700 focus:outline-none text-sm"
+                placeholder="672024062@student.uksw.edu"
               />
             </div>
           </div>
-
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1.5">
-              Password
-            </label>
+            <label className="block text-sm font-medium text-slate-700 mb-1">Kata Sandi</label>
             <div className="relative">
-              <Lock className="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
               <input
                 type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                className="w-full pl-10 pr-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-700 focus:outline-none text-sm"
                 placeholder="••••••••"
-                className="w-full pl-11 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all"
               />
             </div>
           </div>
-
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-medium text-sm rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full bg-red-800 hover:bg-red-900 text-white font-semibold py-2.5 rounded-lg transition disabled:opacity-50"
           >
-            {loading ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Memproses...</span>
-              </>
-            ) : (
-              <span>Masuk</span>
-            )}
+            {loading ? 'Memverifikasi Akun...' : 'Masuk ke SIASAT'}
           </button>
-        </form>
-
-        {/* Tombol Cepat Akun Demo */}
-        <div className="mt-6 pt-6 border-t border-slate-200">
-          <p className="text-xs text-center text-slate-400 mb-3">
-            Isi otomatis akun demo (Seeder):
-          </p>
-          <div className="grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              onClick={() => fillDemoAccount('admin')}
-              className="py-2 px-3 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
-            >
-              Akun Admin
-            </button>
-            <button
-              type="button"
-              onClick={() => fillDemoAccount('kasir')}
-              className="py-2 px-3 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
-            >
-              Akun Kasir
-            </button>
+          <div className="pt-3 border-t border-slate-200">
+            <p className="text-xs text-slate-500 text-center mb-2">Isi Cepat Akun Pengujian:</p>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => fillDemo('mahasiswa')}
+                className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-medium text-slate-700"
+              >
+                <UserCheck className="w-3.5 h-3.5 text-red-700" />
+                Akun Mahasiswa
+              </button>
+              <button
+                type="button"
+                onClick={() => fillDemo('admin')}
+                className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-medium text-slate-700"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-amber-600" />
+                Akun Admin / Dosen
+              </button>
+            </div>
           </div>
-        </div>
+        </form>
       </div>
     </div>
   );

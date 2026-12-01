@@ -1,26 +1,27 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
-use App\Http\Controllers\Api\CategoryController;
-use App\Http\Controllers\Api\ProductController;
-use App\Http\Controllers\Api\TransactionController;
+use App\Http\Controllers\Api\CourseController;
+use App\Http\Controllers\Api\KrsController;
+use App\Http\Controllers\Api\SemesterController;
 use Illuminate\Support\Facades\Route;
 
-// Public routes
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/auth/register', [AuthController::class, 'register']);
+Route::post('/auth/login', [AuthController::class, 'login']);
 
-// Protected routes (Sanctum)
 Route::middleware('auth:sanctum')->group(function () {
-    // Auth
-    Route::get('/me', [AuthController::class, 'me']);
-    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::get('/auth/me', [AuthController::class, 'me']);
+    Route::post('/auth/logout', [AuthController::class, 'logout']);
 
-    // Master Data (Kategori & Produk)
-    Route::apiResource('categories', CategoryController::class);
-    Route::apiResource('products', ProductController::class);
+    Route::get('/semesters', [SemesterController::class, 'index']);
+    Route::post('/semesters', [SemesterController::class, 'store']);
 
-    // Transaksi Kasir
-    Route::get('/transactions', [TransactionController::class, 'index']);
-    Route::post('/transactions', [TransactionController::class, 'store']);
-    Route::get('/transactions/{transaction}', [TransactionController::class, 'show']);
+    Route::get('/courses', [CourseController::class, 'index']);
+    Route::post('/courses', [CourseController::class, 'store']);
+    Route::put('/courses/{id}', [CourseController::class, 'update']);
+    Route::delete('/courses/{id}', [CourseController::class, 'destroy']);
+
+    Route::get('/krs', [KrsController::class, 'index']);
+    Route::post('/krs', [KrsController::class, 'store']);
+    Route::put('/krs-items/{itemId}/grade', [KrsController::class, 'updateGrade']);
 });

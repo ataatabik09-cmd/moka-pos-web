@@ -9,10 +9,11 @@ use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
-    use HasFactory, Notifiable, HasApiTokens;
+    use HasApiTokens, HasFactory, Notifiable;
 
     protected $fillable = [
         'name',
+        'nim',
         'email',
         'password',
         'role',
@@ -31,8 +32,8 @@ class User extends Authenticatable
         ];
     }
 
-    public function transactions()
+    public function krs()
     {
-        return $this->hasMany(Transaction::class);
+        return $this->hasMany(Krs::class);
     }
 }

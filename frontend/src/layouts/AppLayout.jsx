@@ -1,65 +1,22 @@
-import { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import {
-  LayoutDashboard,
-  ShoppingCart,
-  Package,
-  Tags,
-  ReceiptText,
-  LogOut,
-  Menu,
-  X,
-  Store,
-} from 'lucide-react';
-import api from '../services/api';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import axios from 'axios';
+import { GraduationCap, ClipboardList, BookOpen, Award, LogOut } from 'lucide-react';
+
+const API_URL = 'http://127.0.0.1:8000/api';
 
 export default function AppLayout() {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const location = useLocation();
   const navigate = useNavigate();
-
-  const userString = localStorage.getItem('user');
-  const user = userString ? JSON.parse(userString) : { name: 'User', role: 'kasir' };
-
-  const menuItems = [
-    {
-      name: 'Dashboard',
-      path: '/dashboard',
-      icon: LayoutDashboard,
-      roles: ['admin'],
-    },
-    {
-      name: 'Kasir (POS)',
-      path: '/pos',
-      icon: ShoppingCart,
-      roles: ['admin', 'kasir'],
-    },
-    {
-      name: 'Produk',
-      path: '/products',
-      icon: Package,
-      roles: ['admin'],
-    },
-    {
-      name: 'Kategori',
-      path: '/categories',
-      icon: Tags,
-      roles: ['admin'],
-    },
-    {
-      name: 'Riwayat Transaksi',
-      path: '/transactions',
-      icon: ReceiptText,
-      roles: ['admin', 'kasir'],
-    },
-  ];
-
-  const filteredMenus = menuItems.filter((item) => item.roles.includes(user.role));
+  const user = JSON.parse(localStorage.getItem('user') || '{}');
 
   const handleLogout = async () => {
     try {
-      await api.post('/logout');
-    } catch {
-      // Abaikan jika token sudah tidak aktif
+      const token = localStorage.getItem('token');
+      await axios.post(`${API_URL}/auth/logout`, {}, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+    } catch (_) {
+      // ignore
     } finally {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
@@ -67,100 +24,64 @@ export default function AppLayout() {
     }
   };
 
+  const navItems = [
+    { path: '/pos', label: 'Registrasi KRS', icon: ClipboardList },
+    ...(user.role === 'admin'
+      ? [{ path: '/products', label: 'Master Mata Kuliah', icon: BookOpen }]
+      : []),
+    { path: '/reports', label: 'KHS & Riwayat KRS', icon: Award },
+  ];
+
   return (
-    <div className="min-h-screen bg-slate-50 flex">
-      {/* Overlay Mobile */}
-      {sidebarOpen && (
-        <div
-          className="fixed inset-0 bg-black/40 z-20 lg:hidden"
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
-
-      {/* Sidebar */}
-      <aside
-        className={`fixed lg:static inset-y-0 left-0 z-30 w-64 bg-white border-r border-slate-200 flex flex-col transition-transform duration-200 ease-in-out ${
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
-        }`}
-      >
-        {/* Brand Header */}
-        <div className="h-16 px-6 flex items-center justify-between border-b border-slate-200">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-blue-600 text-white flex items-center justify-center">
-              <Store className="w-5 h-5" />
-            </div>
-            <div>
-              <h1 className="font-bold text-slate-800 leading-tight">Moka POS</h1>
-              <span className="text-xs text-slate-400">Point of Sale Web</span>
-            </div>
+    <div className="min-h-screen bg-slate-100 flex flex-col">
+      <header className="bg-red-800 text-white shadow-md">
+        <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-6">
+            <Link to="/pos" className="flex items-center gap-2.5 font-bold text-lg">
+              <GraduationCap className="w-7 h-7 text-amber-300" />
+              <span>SIASAT UKSW</span>
+            </Link>
+            <nav className="flex items-center gap-1">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const active = location.pathname === item.path;
+                return (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition ${
+                      active
+                        ? 'bg-red-950 text-amber-300'
+                        : 'text-red-100 hover:bg-red-700'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4" />
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
           </div>
-          <button
-            onClick={() => setSidebarOpen(false)}
-            className="lg:hidden text-slate-500 hover:text-slate-700"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Menu Navigasi */}
-        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-          {filteredMenus.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                onClick={() => setSidebarOpen(false)}
-                className={({ isActive }) =>
-                  `flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                    isActive
-                      ? 'bg-blue-50 text-blue-600'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                  }`
-                }
-              >
-                <Icon className="w-5 h-5" />
-                <span>{item.name}</span>
-              </NavLink>
-            );
-          })}
-        </nav>
-
-        {/* Info User & Logout */}
-        <div className="p-4 border-t border-slate-200">
-          <div className="mb-3 px-2">
-            <p className="text-sm font-semibold text-slate-800 truncate">{user.name}</p>
-            <p className="text-xs text-slate-500 capitalize">Role: {user.role}</p>
+          <div className="flex items-center gap-4">
+            <div className="text-right hidden sm:block">
+              <p className="text-sm font-semibold leading-tight">{user.name}</p>
+              <p className="text-xs text-red-200 uppercase">
+                {user.nim ? `${user.nim} • ` : ''}{user.role}
+              </p>
+            </div>
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-1.5 bg-red-950 hover:bg-black/40 px-3 py-2 rounded-lg text-xs font-semibold transition"
+            >
+              <LogOut className="w-4 h-4" />
+              Keluar
+            </button>
           </div>
-          <button
-            onClick={handleLogout}
-            className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition-colors cursor-pointer"
-          >
-            <LogOut className="w-4 h-4" />
-            <span>Keluar</span>
-          </button>
         </div>
-      </aside>
-
-      {/* Area Konten Utama */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Header Mobile */}
-        <header className="h-16 bg-white border-b border-slate-200 px-4 lg:px-8 flex items-center justify-between lg:hidden">
-          <button
-            onClick={() => setSidebarOpen(true)}
-            className="p-2 rounded-lg text-slate-600 hover:bg-slate-100"
-          >
-            <Menu className="w-6 h-6" />
-          </button>
-          <span className="font-bold text-slate-800">Moka POS</span>
-          <div className="w-8" />
-        </header>
-
-        {/* Isi Halaman */}
-        <main className="flex-1 p-4 lg:p-6 overflow-y-auto">
-          <Outlet />
-        </main>
-      </div>
+      </header>
+      <main className="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6">
+        <Outlet />
+      </main>
     </div>
   );
 }

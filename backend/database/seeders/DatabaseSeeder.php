@@ -2,87 +2,94 @@
 
 namespace Database\Seeders;
 
-use App\Models\Category;
-use App\Models\Product;
+use App\Models\Course;
+use App\Models\Semester;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // 1. Buat Akun Admin & Kasir
         User::create([
-            'name' => 'Admin Moka',
-            'email' => 'admin@mokapos.test',
+            'name' => 'Admin Akademik FTI',
+            'nim' => '670000001',
+            'email' => 'admin@siasat.uksw.edu',
             'password' => Hash::make('password123'),
             'role' => 'admin',
         ]);
 
         User::create([
-            'name' => 'Kasir 1',
-            'email' => 'kasir@mokapos.test',
+            'name' => 'Atabik Maulana Firdaus',
+            'nim' => '672024062',
+            'email' => '672024062@student.uksw.edu',
             'password' => Hash::make('password123'),
-            'role' => 'kasir',
+            'role' => 'mahasiswa',
         ]);
 
-        // 2. Buat Kategori Contoh
-        $coffee = Category::create(['name' => 'Coffee']);
-        $nonCoffee = Category::create(['name' => 'Non-Coffee']);
-        $food = Category::create(['name' => 'Makanan & Snack']);
+        $ganjil = Semester::create(['name' => 'Ganjil 2026/2027']);
+        $genap = Semester::create(['name' => 'Genap 2026/2027']);
 
-        // 3. Buat Produk Contoh
-        $products = [
+        $courses = [
             [
-                'category_id' => $coffee->id,
-                'name' => 'Es Kopi Susu Gula Aren',
-                'price' => 22000,
-                'stock' => 50,
+                'semester_id' => $ganjil->id,
+                'code' => 'TI401',
+                'name' => 'Tugas Rancang (TR)',
+                'sks' => 4,
+                'quota' => 35,
+                'lecturer' => 'Dr. Ir. Hendry, M.Kom.',
+                'schedule' => 'Selasa, 08:00 - 11:00 (FTI 465)',
             ],
             [
-                'category_id' => $coffee->id,
-                'name' => 'Americano Iced',
-                'price' => 18000,
-                'stock' => 40,
+                'semester_id' => $ganjil->id,
+                'code' => 'TI302',
+                'name' => 'Pemrograman Web Lanjut',
+                'sks' => 3,
+                'quota' => 40,
+                'lecturer' => 'Yos Richard Beeh, S.T., M.Cs.',
+                'schedule' => 'Rabu, 10:00 - 13:00 (Lab FTI 302)',
             ],
             [
-                'category_id' => $coffee->id,
-                'name' => 'Caffe Latte',
-                'price' => 24000,
-                'stock' => 35,
+                'semester_id' => $ganjil->id,
+                'code' => 'TI305',
+                'name' => 'Sistem Basis Data Terdistribusi',
+                'sks' => 3,
+                'quota' => 38,
+                'lecturer' => 'Suprihadi, S.Si., M.Kom.',
+                'schedule' => 'Kamis, 08:00 - 11:00 (FTI 312)',
             ],
             [
-                'category_id' => $nonCoffee->id,
-                'name' => 'Matcha Latte Iced',
-                'price' => 25000,
-                'stock' => 30,
+                'semester_id' => $ganjil->id,
+                'code' => 'TI308',
+                'name' => 'Jaringan Komputer & Keamanan',
+                'sks' => 3,
+                'quota' => 30,
+                'lecturer' => 'Radius Tanone, S.Kom., M.Cs.',
+                'schedule' => 'Jumat, 09:00 - 12:00 (Lab Jarkom)',
             ],
             [
-                'category_id' => $nonCoffee->id,
-                'name' => 'Lychee Tea',
-                'price' => 18000,
-                'stock' => 45,
+                'semester_id' => $ganjil->id,
+                'code' => 'TI310',
+                'name' => 'Interaksi Manusia dan Komputer',
+                'sks' => 3,
+                'quota' => 45,
+                'lecturer' => 'Kristoko Dwi Hartomo, M.Kom.',
+                'schedule' => 'Senin, 13:00 - 16:00 (FTI 401)',
             ],
             [
-                'category_id' => $food->id,
-                'name' => 'Croissant Butter',
-                'price' => 20000,
-                'stock' => 20,
-            ],
-            [
-                'category_id' => $food->id,
-                'name' => 'French Fries',
-                'price' => 17000,
-                'stock' => 25,
+                'semester_id' => $genap->id,
+                'code' => 'TI315',
+                'name' => 'Riset Operasi & Optimasi',
+                'sks' => 3,
+                'quota' => 40,
+                'lecturer' => 'Dr. Hanna Arini Parhusip, M.Sc.',
+                'schedule' => 'Selasa, 13:00 - 16:00 (FTI 304)',
             ],
         ];
 
-        foreach ($products as $product) {
-            Product::create($product);
+        foreach ($courses as $course) {
+            Course::create($course);
         }
     }
 }

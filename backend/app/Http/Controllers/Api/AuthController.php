@@ -9,25 +9,49 @@ use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
-    public function login(Request $request)
+    public function register(Request $request)
     {
-        $request->validate([
-            'email' => 'required|email',
-            'password' => 'required',
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'nim' => 'nullable|string|max:50',
+            'email' => 'required|email|unique:users,email',
+            'password' => 'required|string|min:6',
+            'role' => 'nullable|in:admin,mahasiswa',
         ]);
 
-        $user = User::where('email', $request->email)->first();
+        $user = User::create([
+            'name' => $validated['name'],
+            'nim' => $validated['nim'] ?? null,
+            'email' => $validated['email'],
+            'password' => Hash::make($validated['password']),
+            'role' => $validated['role'] ?? 'mahasiswa',
+        ]);
 
-        if (! $user || ! Hash::check($request->password, $user->password)) {
-            return response()->json([
-                'message' => 'Email atau password salah.',
-            ], 401);
-        }
-
-        $token = $user->createToken('auth_token')->plainTextToken;
+        $token = $user->createToken('siasat-token')->plainTextToken;
 
         return response()->json([
-            'message' => 'Login berhasil',
+            'access_token' => $token,
+            'token_type' => 'Bearer',
+            'user' => $user,
+        ], 201);
+    }
+
+    public function login(Request $request)
+    {
+        $credentials = $request->validate([
+            'email' => 'required|email',
+            'password' => 'required|string',
+        ]);
+
+        $user = User::where('email', $credentials['email'])->first();
+
+        if (!$user || !Hash::check($credentials['password'], $user->password)) {
+            return response()->json(['message' => 'Email atau kata sandi SIASAT tidak valid.'], 401);
+        }
+
+        $token = $user->createToken('siasat-token')->plainTextToken;
+
+        return response()->json([
             'access_token' => $token,
             'token_type' => 'Bearer',
             'user' => $user,
@@ -43,8 +67,6 @@ class AuthController extends Controller
     {
         $request->user()->currentAccessToken()->delete();
 
-        return response()->json([
-            'message' => 'Logout berhasil',
-        ]);
+        return response()->json(['message' => 'Berhasil keluar dari SIASAT.']);
     }
 }

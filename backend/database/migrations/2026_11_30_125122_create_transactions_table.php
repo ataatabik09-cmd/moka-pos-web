@@ -6,28 +6,20 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
-        Schema::create('transactions', function (Blueprint $table) {
+        Schema::create('krs', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->string('invoice_number')->unique();
-            $table->integer('total_amount');
-            $table->integer('pay_amount');
-            $table->integer('change_amount');
-            $table->string('payment_method')->default('cash');
+            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->string('krs_number')->unique();
+            $table->integer('total_sks');
+            $table->string('status')->default('Disetujui');
             $table->timestamps();
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::dropIfExists('transactions');
+        Schema::dropIfExists('krs');
     }
 };
