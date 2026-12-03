@@ -39,7 +39,7 @@ export default function AppLayout() {
           <div className="flex items-center gap-6">
             <Link to="/pos" className="flex items-center gap-2.5 font-bold text-lg">
               <GraduationCap className="w-7 h-7 text-amber-300" />
-              <span>SIASAT UKSW</span>
+              <span>SIAKAD UKSW</span>
             </Link>
             <nav className="flex items-center gap-1">
               {navItems.map((item) => {

@@ -22,4 +22,9 @@ class KrsItem extends Model
     {
         return $this->belongsTo(Course::class);
     }
+
+    public function attendances()
+    {
+        return $this->hasMany(Attendance::class)->orderBy('meeting_number');
+    }
 }

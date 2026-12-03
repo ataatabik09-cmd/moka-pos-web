@@ -32,7 +32,7 @@ export default function LoginPage() {
       localStorage.setItem('user', JSON.stringify(res.data.user));
       navigate('/pos');
     } catch (err) {
-      setError(err.response?.data?.message || 'Gagal terhubung ke server SIASAT.');
+      setError(err.response?.data?.message || 'Gagal terhubung ke server SIAKAD.');
     } finally {
       setLoading(false);
     }
@@ -45,7 +45,7 @@ export default function LoginPage() {
           <div className="w-14 h-14 bg-white/15 rounded-2xl flex items-center justify-center mx-auto mb-3">
             <GraduationCap className="w-8 h-8 text-amber-300" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight">SIASAT UKSW</h1>
+          <h1 className="text-2xl font-bold tracking-tight">SIAKAD UKSW</h1>
           <p className="text-red-100 text-sm mt-1">
             Sistem Informasi Akademik Satya Wacana — FTI
           </p>
@@ -91,7 +91,7 @@ export default function LoginPage() {
             disabled={loading}
             className="w-full bg-red-800 hover:bg-red-900 text-white font-semibold py-2.5 rounded-lg transition disabled:opacity-50"
           >
-            {loading ? 'Memverifikasi Akun...' : 'Masuk ke SIASAT'}
+            {loading ? 'Memverifikasi Akun...' : 'Masuk ke SIAKAD'}
           </button>
           <div className="pt-3 border-t border-slate-200">
             <p className="text-xs text-slate-500 text-center mb-2">Isi Cepat Akun Pengujian:</p>

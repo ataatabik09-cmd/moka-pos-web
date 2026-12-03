@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\Krs;
 use App\Models\KrsItem;
+use App\Models\Payment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -33,7 +34,7 @@ class KrsController extends Controller
         $courseIds = array_unique($validated['course_ids']);
 
         return DB::transaction(function () use ($request, $courseIds) {
-            $courses = Course::whereIn('id', $courseIds)->lockForUpdate()->get();
+            $courses = Course::with('semester')->whereIn('id', $courseIds)->lockForUpdate()->get();
             $totalSks = $courses->sum('sks');
 
             if ($totalSks > 24) {
@@ -64,6 +65,20 @@ class KrsController extends Controller
                 ]);
                 $course->decrement('quota', 1);
             }
+
+            $semesterName = $courses->first()?->semester?->name ?? 'Ganjil 2026/2027';
+            $totalAmount = 1500000 + ($totalSks * 250000);
+
+            Payment::create([
+                'user_id' => $request->user()->id,
+                'krs_id' => $krs->id,
+                'invoice_number' => 'INV-' . now()->format('Ymd') . '-' . strtoupper(Str::random(4)),
+                'semester_name' => $semesterName,
+                'total_sks' => $totalSks,
+                'amount' => $totalAmount,
+                'payment_method' => 'BRIVA UKSW',
+                'status' => 'Belum Lunas',
+            ]);
 
             return response()->json($krs->load(['user', 'items.course.semester']), 201);
         });

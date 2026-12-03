@@ -14,17 +14,18 @@ class AuthController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'nim' => 'nullable|string|max:50',
+            'prodi_id' => 'nullable|exists:prodis,id',
             'email' => 'required|email|unique:users,email',
             'password' => 'required|string|min:6',
-            'role' => 'nullable|in:admin,mahasiswa',
         ]);
 
         $user = User::create([
             'name' => $validated['name'],
             'nim' => $validated['nim'] ?? null,
+            'prodi_id' => $validated['prodi_id'] ?? null,
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
-            'role' => $validated['role'] ?? 'mahasiswa',
+            'role' => 'mahasiswa', // Dikunci agar publik tidak bisa mendaftar sebagai admin
         ]);
 
         $token = $user->createToken('siasat-token')->plainTextToken;
@@ -32,7 +33,7 @@ class AuthController extends Controller
         return response()->json([
             'access_token' => $token,
             'token_type' => 'Bearer',
-            'user' => $user,
+            'user' => $user->load('prodi'),
         ], 201);
     }
 
@@ -46,7 +47,7 @@ class AuthController extends Controller
         $user = User::where('email', $credentials['email'])->first();
 
         if (!$user || !Hash::check($credentials['password'], $user->password)) {
-            return response()->json(['message' => 'Email atau kata sandi SIASAT tidak valid.'], 401);
+            return response()->json(['message' => 'Email atau kata sandi SIAKAD tidak valid.'], 401);
         }
 
         $token = $user->createToken('siasat-token')->plainTextToken;
@@ -54,19 +55,19 @@ class AuthController extends Controller
         return response()->json([
             'access_token' => $token,
             'token_type' => 'Bearer',
-            'user' => $user,
+            'user' => $user->load('prodi'),
         ]);
     }
 
     public function me(Request $request)
     {
-        return response()->json($request->user());
+        return response()->json($request->user()->load('prodi'));
     }
 
     public function logout(Request $request)
     {
         $request->user()->currentAccessToken()->delete();
 
-        return response()->json(['message' => 'Berhasil keluar dari SIASAT.']);
+        return response()->json(['message' => 'Berhasil keluar dari SIAKAD.']);
     }
 }
